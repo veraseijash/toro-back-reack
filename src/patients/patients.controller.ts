@@ -259,6 +259,7 @@ export class PatientsController {
     res.send(pdfBuffer);
   }
 
+  @UseGuards(JwtUserGuard)
   @Post()
   createPatient(@Body() newPatient: CreatePatientsDto) {
     return this.patienService.createPatient(newPatient);

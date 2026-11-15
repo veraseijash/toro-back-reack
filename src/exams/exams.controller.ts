@@ -23,6 +23,7 @@ export class ExamsController {
     return this.examService.getExam(id);
   }
 
+  @UseGuards(JwtUserGuard)
   @Post()
   createExam(@Body() newExam: CreateExamsDto) {
     return this.examService.createExam(newExam);
