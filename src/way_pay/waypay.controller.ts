@@ -33,6 +33,7 @@ export class WaypayController {
     return this.waypayService.getWaypayPatientId(id);
   }
 
+  @UseGuards(JwtUserGuard)
   @Post()
   createWaypay(@Body() newWaypay: CreateWaypayDto) {
     return this.waypayService.createWaypay(newWaypay);
