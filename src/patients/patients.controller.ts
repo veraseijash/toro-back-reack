@@ -1,7 +1,9 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
+  HttpCode,
   Post,
   Param,
   Query,
@@ -77,6 +79,37 @@ export class PatientsController {
     const { firstDate, lastDate, examIds } = body;
 
     return this.patienService.getPatientsSpecial(firstDate, lastDate, examIds);
+  }
+
+  @UseGuards(JwtUserGuard)
+  @Post('/date-exams')
+  @HttpCode(200)
+  getPatientsByDateAndExamIds(
+    @Body() body: { date: string; examIds: (string | number)[] },
+  ): Promise<Patient[]> {
+    const { date, examIds } = body ?? {};
+    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      throw new BadRequestException(
+        'La fecha debe tener el formato YYYY-MM-DD',
+      );
+    }
+
+    const parsedDate = new Date(`${date}T00:00:00Z`);
+    if (
+      !Number.isFinite(parsedDate.getTime()) ||
+      parsedDate.toISOString().slice(0, 10) !== date
+    ) {
+      throw new BadRequestException('La fecha no es válida');
+    }
+
+    if (
+      !Array.isArray(examIds) ||
+      examIds.some((id) => typeof id !== 'number' && typeof id !== 'string')
+    ) {
+      throw new BadRequestException('examIds debe ser una lista de IDs');
+    }
+
+    return this.patienService.getPatientsByDateAndExamIds(date, examIds);
   }
 
   @UseGuards(JwtUserGuard)

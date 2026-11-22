@@ -173,6 +173,35 @@ export class PatientsService {
     });
   }
 
+  async getPatientsByDateAndExamIds(
+    admission: string,
+    examIds: readonly (string | number)[],
+  ): Promise<Patient[]> {
+    if (examIds.length === 0) return [];
+
+    const ids = examIds.map((id) => Number(id));
+    if (ids.some((id) => !Number.isSafeInteger(id) || id <= 0)) {
+      throw new HttpException(
+        'Los IDs de examen deben ser enteros mayores que cero',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    return this.patientRepository
+      .createQueryBuilder('patient')
+      .innerJoinAndSelect(
+        'patient.exams',
+        'exam',
+        'exam.examlistsId IN (:...ids)',
+        { ids },
+      )
+      .leftJoin('exam.examList', 'examList')
+      .addSelect(['examList.id', 'examList.work_sheet'])
+      .where('patient.admission_date = :admission', { admission })
+      .orderBy('patient.id', 'ASC')
+      .getMany();
+  }
+
   async getPatientsDateOrder(admission: Date) {
     return this.patientRepository
       .createQueryBuilder('patient')
