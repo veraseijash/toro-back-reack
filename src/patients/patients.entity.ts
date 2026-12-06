@@ -171,6 +171,12 @@ export class Patient {
   @Column('int', { default: () => 0 })
   user_id: number;
 
+  @Column('varchar', { length: 100, nullable: true })
+  voucher: string;
+
+  @Column({ type: 'datetime', nullable: true })
+  voucher_date: Date;
+
   @ManyToOne(() => User, (user) => user.patients)
   @JoinColumn({ name: 'user_id', referencedColumnName: 'id' })
   user: User;

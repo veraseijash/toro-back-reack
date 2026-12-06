@@ -7,6 +7,8 @@ import { SpecialTestLabModule } from './special_test_lab/special_test_lab.module
 import { SpecialTestItemsModule } from './special_test_items/special_test_items.module';
 import { ExamListsModule } from './exam_lists/examlists.module';
 import { InvoiceModule } from './invoice/invoice.module';
+import { VoucherModule } from './voucher/voucher.module';
+import { VoucherItemsModule } from './voucher_items/voucheritems.module';
 import { InvoiceitemsModule } from './invoice_items/invoiceitems.module';
 import { LaboratoryModule } from './laboratory/laboratory.module';
 import { LicenseModule } from './license/license.module';
@@ -52,6 +54,8 @@ import { GatewayModule } from './websockets/websocket.module';
     SpecialTestItemsModule,
     ExamListsModule,
     InvoiceModule,
+    VoucherModule,
+    VoucherItemsModule,
     InvoiceitemsModule,
     LaboratoryModule,
     LicenseModule,
