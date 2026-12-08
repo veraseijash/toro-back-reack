@@ -7,6 +7,7 @@ import { CreatePatientsDto } from './dto/create-patients.dto';
 import * as nodemailer from 'nodemailer';
 import { LaboratoryService } from 'src/laboratory/laboratory.service';
 import * as puppeteer from 'puppeteer';
+import { windowsRawPrinter } from './windows-raw-printer';
 
 @Injectable()
 export class PatientsService {
@@ -546,20 +547,46 @@ export class PatientsService {
 
   async printReceipt(id: number): Promise<void> {
     const patientFound = await this.getPatient(id);
-    const laboratoryFound = await this.laboratoryService.getLaboratory(1);
-    const laboratory = JSON.parse(JSON.stringify(laboratoryFound));
-    if (patientFound && laboratory.printer_interface.legth !== 0) {
+    if (patientFound instanceof HttpException) {
+      throw patientFound;
+    }
+    const laboratory = await this.laboratoryService.getLaboratory(1);
+    if (laboratory instanceof HttpException) {
+      throw laboratory;
+    }
+    if (
+      !laboratory?.printer_interface?.trim() ||
+      !laboratory.printer_type?.trim()
+    ) {
+      throw new HttpException(
+        'La impresora del laboratorio no está configurada',
+        HttpStatus.SERVICE_UNAVAILABLE,
+      );
+    }
+
+    try {
       const row = JSON.parse(JSON.stringify(patientFound));
       const rowE = row.exams;
-      const ThermalPrinter = require('node-thermal-printer').printer;
-      const PrinterTypes = require('node-thermal-printer').types;
+      const { ThermalPrinter, CharacterSet, PrinterTypes } = require(
+        'node-thermal-printer',
+      );
 
       const printer = new ThermalPrinter({
         type: laboratory.printer_type,
         interface: laboratory.printer_interface,
+        driver: process.platform === 'win32' ? windowsRawPrinter : undefined,
+        characterSet:
+          laboratory.printer_type === PrinterTypes.BROTHER
+            ? 'WESTERN_EUROPEAN'
+            : CharacterSet.PC850_MULTILINGUAL,
       });
 
       printer.alignCenter();
+      const laboratoryName = laboratory.name?.trim();
+      if (laboratoryName) {
+        printer.println(laboratoryName);
+        printer.newLine();
+      }
       printer.println('COMPROBANTE PACIENTE');
       printer.alignLeft();
       printer.println(`FECHA: ${row.admission_date}`);
@@ -567,13 +594,13 @@ export class PatientsService {
       printer.println(`(${row.patient_position}) ${row.name}`);
       printer.println(
         `Edad y sexo: ${row.age} ${row.month_year} ${
-          row.sex ? 'masculino' : 'femanino'
+          row.sex ? 'masculino' : 'femenino'
         }`,
       );
       printer.println(`Teléfono: ${row.phone}`);
       printer.newLine();
       printer.println('OBSERVACION:');
-      printer.println(row.observation);
+      printer.println(row.observation ?? '');
       printer.newLine();
       printer.alignCenter();
       printer.println('EXAMENES SOLICITADOS');
@@ -589,21 +616,15 @@ export class PatientsService {
         { text: 'TOTAL:', align: 'LEFT', cols: 30, bold: true },
         { text: row.total, align: 'RIGHT', cols: 18, bold: true },
       ]);
-      if (row.total_dollars !== 0) {
-        printer.tableCustom([
-          { text: 'TOTAL en $:', align: 'LEFT', cols: 30, bold: true },
-          { text: row.total_dollars, align: 'RIGHT', cols: 18, bold: true },
-        ]);
-      }
 
       printer.cut();
-      printer.execute(function (error) {
-        if (error) {
-          console.error('Error al imprimir:', error);
-        } else {
-          console.log('Recibo impreso correctamente.');
-        }
-      });
+      await printer.execute();
+    } catch (error) {
+      console.error('Error al imprimir:', error);
+      throw new HttpException(
+        'No se pudo imprimir el comprobante',
+        HttpStatus.SERVICE_UNAVAILABLE,
+      );
     }
   }
 }
